@@ -1,0 +1,10 @@
+{
+  "name": "motoklog",
+  "version": "1.0.0",
+  "description": "MotoKLog — roteirizador de entregas com paradas ilimitadas + MotoKGestão (controle de ganhos, gastos, km e manutenção para motoboys)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "ISC"
+}

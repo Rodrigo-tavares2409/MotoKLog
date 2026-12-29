@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0b10">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MotoKLog">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>MotoKLog — Rotas ilimitadas + MotoKGestão</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <!-- Fundo com imagens de motoboy a 15% -->
+  <div class="bg-stack" aria-hidden="true">
+    <div class="bg-img" data-bg="motoboy-cidade-noite"></div>
+    <div class="bg-img" data-bg="motoboy-rota"></div>
+    <div class="bg-img" data-bg="motoboy-garagem"></div>
+    <div class="bg-img" data-bg="motoboy-velocidade"></div>
+    <div class="bg-vignette"></div>
+  </div>
+
+  <div class="app">
+    <!-- ============ SIDEBAR ============ -->
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="img/logo.svg" alt="" class="brand-logo">
+        <div>
+          <div class="brand-name">Moto<span>K</span>Log</div>
+          <div class="brand-sub">Rota &amp; Gestão do corre</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <a class="nav-item active" data-view="painel"><i>◉</i><span>Painel</span></a>
+        <div class="nav-label">MotoKLog</div>
+        <a class="nav-item" data-view="rotas"><i>➤</i><span>Rotas ilimitadas</span></a>
+        <div class="nav-label">MotoKGestão</div>
+        <a class="nav-item" data-view="gestao"><i>＋</i><span>Lançar o dia</span></a>
+        <a class="nav-item" data-view="relatorios"><i>▤</i><span>Relatórios</span></a>
+        <a class="nav-item" data-view="manutencao"><i>⚙</i><span>Manutenção</span></a>
+        <a class="nav-item" data-view="calc"><i>◐</i><span>Vale a pena?</span></a>
+        <div class="nav-label">Sistema</div>
+        <a class="nav-item" data-view="config"><i>☰</i><span>Minha moto &amp; custos</span></a>
+      </nav>
+      <div class="sidebar-foot">
+        <button class="btn sm ghost w100" id="btnInstallApp" style="margin-bottom:10px">📲 Instalar no celular</button>
+        <div class="sync" id="syncState"><span class="dot"></span> Salvo localmente</div>
+      </div>
+    </aside>
+
+    <!-- ============ CONTEÚDO ============ -->
+    <main class="main">
+
+      <!-- ===== PAINEL ===== -->
+      <section class="view active" id="view-painel" data-bgkey="motoboy-cidade-noite">
+        <header class="view-head">
+          <div>
+            <h1 id="greeting">Fala, piloto!</h1>
+            <p class="muted" id="todayLabel"></p>
+          </div>
+          <div class="head-actions">
+            <button class="btn ghost" id="btnInstallMobile">📲 Instalar app</button>
+            <button class="btn ghost" data-go="calc">◐ Vale a pena?</button>
+            <button class="btn ghost" data-go="gestao">＋ Lançar dia</button>
+            <button class="btn primary" data-go="rotas">➤ Nova rota</button>
+          </div>
+        </header>
+
+        <div class="grid kpis" id="painelKpis"></div>
+
+        <div class="grid two">
+          <div class="card">
+            <div class="card-head"><h3>Meta de hoje</h3><span class="chip" id="metaChip"></span></div>
+            <div class="meta-wrap">
+              <div class="ring" id="metaRing"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="ring-bg"/><circle cx="60" cy="60" r="52" class="ring-fg" id="metaRingFg"/></svg><div class="ring-txt"><b id="metaPct">0%</b><small>da meta</small></div></div>
+              <div class="meta-info" id="metaInfo"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Últimos 7 dias</h3><span class="muted small">lucro líquido</span></div>
+            <div class="chart-box sm"><canvas id="chart7"></canvas></div>
+          </div>
+        </div>
+
+        <div class="grid two">
+          <div class="card">
+            <div class="card-head"><h3>Alertas da moto</h3><button class="link" data-go="manutencao">ver tudo →</button></div>
+            <div id="painelAlertas" class="alert-list"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Fechamento da semana</h3><button class="link" id="shareWeek">compartilhar ↗</button></div>
+            <div id="painelSemana"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== ROTAS ===== -->
+      <section class="view view-rotas" id="view-rotas" data-bgkey="motoboy-rota">
+        <div class="rotas-layout">
+          <div class="rotas-panel">
+            <div class="rp-head">
+              <div>
+                <h2>Moto<span class="accent">K</span>Log <small>Rotas</small></h2>
+                <p class="muted small">Paradas <b>ilimitadas</b> • melhor ordem • melhor caminho por parada</p>
+              </div>
+              <button class="btn icon ghost" id="btnRotaMenu" title="Rotas salvas">☰</button>
+            </div>
+
+            <div class="rp-section">
+              <label class="lbl">Saída</label>
+              <div class="row">
+                <div class="search-box flex1">
+                  <input id="inStart" placeholder="Endereço de saída (ou use o GPS)" autocomplete="off">
+                  <div class="suggest" id="sugStart"></div>
+                </div>
+                <button class="btn icon" id="btnGps" title="Usar minha localização">⌖</button>
+              </div>
+            </div>
+
+            <div class="rp-section">
+              <label class="lbl">Adicionar parada</label>
+              <div class="search-box">
+                <input id="inStop" placeholder="Digite o endereço e aperte Enter" autocomplete="off">
+                <div class="suggest" id="sugStop"></div>
+              </div>
+              <div class="row gap-s mt-s wrap">
+                <button class="btn sm ghost" id="btnBulk">⧉ Colar lista</button>
+                <button class="btn sm ghost" id="btnMapAdd">✚ Tocar no mapa</button>
+                <button class="btn sm ghost danger" id="btnClear">✕ Limpar</button>
+              </div>
+            </div>
+
+            <div class="rp-section opts">
+              <div class="seg" id="segFim">
+                <button data-v="open" class="on">Termina na última</button>
+                <button data-v="return">Volta pra saída</button>
+              </div>
+              <div class="seg" id="segCrit">
+                <button data-v="duration" class="on">⏱ Mais rápida</button>
+                <button data-v="distance">📏 Mais curta</button>
+              </div>
+            </div>
+
+            <div class="stops-head">
+              <span><b id="stopCount">0</b> paradas</span>
+              <span class="muted small" id="stopHint">arraste para reordenar • ★ = prioridade</span>
+            </div>
+            <ol class="stops" id="stopsList"></ol>
+
+            <div class="route-summary" id="routeSummary" hidden></div>
+
+            <div class="rp-actions">
+              <button class="btn primary big flex1" id="btnOtimizar">⚡ Otimizar rota</button>
+              <button class="btn big" id="btnCorrida" disabled>▶ Iniciar</button>
+            </div>
+          </div>
+
+          <div class="map-wrap">
+            <div id="map"></div>
+            <div class="map-overlay" id="mapProgress" hidden><div class="spinner"></div><span id="mapProgressTxt">Calculando…</span></div>
+            <div class="map-toast" id="mapAddHint" hidden>Toque no mapa para adicionar paradas • <button class="link" id="btnMapAddStop">concluir</button></div>
+          </div>
+        </div>
+
+        <!-- Modo corrida -->
+        <div class="corrida" id="corrida" hidden>
+          <div class="corrida-top">
+            <button class="btn icon ghost" id="corridaClose">✕</button>
+            <div class="corrida-prog"><div id="corridaBar"></div></div>
+            <span id="corridaCount">1/1</span>
+          </div>
+          <div class="corrida-card" id="corridaCard"></div>
+        </div>
+      </section>
+
+      <!-- ===== GESTÃO (lançar o dia) ===== -->
+      <section class="view" id="view-gestao" data-bgkey="motoboy-garagem">
+        <header class="view-head">
+          <div>
+            <h1>Moto<span class="accent">K</span>Gestão <small class="muted">lançar o dia</small></h1>
+            <p class="muted">Colocou gasolina, rodou, fez a grana — lança aqui e o sistema faz a conta.</p>
+          </div>
+          <div class="head-actions">
+            <input type="date" id="diaData" class="input">
+          </div>
+        </header>
+
+        <div class="grid gestao-grid">
+          <div class="stack">
+            <div class="card">
+              <div class="card-head"><h3>💰 Ganhos</h3><span class="chip ok" id="sumGanhos">R$ 0,00</span></div>
+              <div class="chips-quick" id="platChips"></div>
+              <div id="ganhosRows" class="rows"></div>
+              <div class="row gap-s mt-s">
+                <div class="field flex1"><label>Gorjetas</label><input class="input money" id="diaGorjeta" inputmode="decimal" placeholder="0,00"></div>
+                <div class="field flex1"><label>Nº de entregas</label><input class="input" id="diaEntregas" type="number" min="0" placeholder="0"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><h3>⛽ Combustível</h3><span class="chip warn" id="sumComb">R$ 0,00</span></div>
+              <div id="combRows" class="rows"></div>
+              <button class="btn sm ghost mt-s" id="addComb">＋ Abastecimento</button>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><h3>🧾 Outros gastos</h3><span class="chip bad" id="sumGastos">R$ 0,00</span></div>
+              <div class="chips-quick" id="gastoChips"></div>
+              <div id="gastosRows" class="rows"></div>
+            </div>
+          </div>
+
+          <div class="stack">
+            <div class="card">
+              <div class="card-head"><h3>🏍️ Km e horas</h3></div>
+              <div class="row gap-s">
+                <div class="field flex1"><label>Odômetro início</label><input class="input" id="diaOdoIni" type="number" placeholder="ex: 25310"></div>
+                <div class="field flex1"><label>Odômetro fim</label><input class="input" id="diaOdoFim" type="number" placeholder="ex: 25452"></div>
+              </div>
+              <div class="row gap-s">
+                <div class="field flex1"><label>…ou km rodados</label><input class="input" id="diaKm" type="number" step="0.1" placeholder="0"></div>
+                <div class="field flex1"><label>Início</label><input class="input" id="diaHIni" type="time"></div>
+                <div class="field flex1"><label>Fim</label><input class="input" id="diaHFim" type="time"></div>
+              </div>
+              <div class="field"><label>Observação</label><input class="input" id="diaObs" placeholder="Chuva, dia fraco, promoção no app…"></div>
+            </div>
+
+            <div class="card result-card">
+              <div class="card-head"><h3>Resultado do dia</h3><span class="chip" id="diaStatus">—</span></div>
+              <div class="result-big">
+                <small>Lucro líquido (no bolso)</small>
+                <b id="resLucro">R$ 0,00</b>
+              </div>
+              <div class="res-grid" id="resGrid"></div>
+              <div class="res-reserva" id="resReserva"></div>
+              <div class="row gap-s mt">
+                <button class="btn primary big flex1" id="btnSalvarDia">✔ Salvar dia</button>
+                <button class="btn big danger ghost" id="btnExcluirDia" title="Excluir este dia">🗑</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== RELATÓRIOS ===== -->
+      <section class="view" id="view-relatorios" data-bgkey="motoboy-velocidade">
+        <header class="view-head">
+          <div>
+            <h1>Relatórios</h1>
+            <p class="muted">Quanto fez, quanto gastou, quanto ficou pra você.</p>
+          </div>
+          <div class="head-actions">
+            <div class="seg" id="segPeriodo">
+              <button data-v="semana" class="on">Semana</button>
+              <button data-v="mes">Mês</button>
+              <button data-v="30">30 dias</button>
+              <button data-v="tudo">Tudo</button>
+            </div>
+            <button class="btn ghost" id="btnCsv">⭳ CSV</button>
+          </div>
+        </header>
+        <div class="grid kpis" id="relKpis"></div>
+        <div class="grid two">
+          <div class="card"><div class="card-head"><h3>Ganhos x gastos por dia</h3></div><div class="chart-box"><canvas id="chartDias"></canvas></div></div>
+          <div class="card"><div class="card-head"><h3>Ganhos por plataforma</h3></div><div class="chart-box"><canvas id="chartPlat"></canvas></div></div>
+        </div>
+        <div class="grid two">
+          <div class="card"><div class="card-head"><h3>Para onde vai o dinheiro</h3></div><div class="chart-box"><canvas id="chartGastos"></canvas></div></div>
+          <div class="card"><div class="card-head"><h3>Insights do corre</h3></div><div id="insights" class="insights"></div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Histórico</h3><span class="muted small">clique para editar</span></div>
+          <div class="table-wrap"><table class="table" id="histTable"></table></div>
+        </div>
+      </section>
+
+      <!-- ===== MANUTENÇÃO ===== -->
+      <section class="view" id="view-manutencao" data-bgkey="motoboy-garagem">
+        <header class="view-head">
+          <div>
+            <h1>Manutenção inteligente</h1>
+            <p class="muted">Controlada pelo km — avisa antes de quebrar e já embute o desgaste no custo por km.</p>
+          </div>
+          <div class="head-actions">
+            <div class="odo-box"><small>Odômetro atual</small><input class="input" id="odoAtual" type="number"></div>
+            <button class="btn ghost" id="addManut">＋ Item</button>
+          </div>
+        </header>
+        <div class="grid manut-grid" id="manutList"></div>
+        <div class="card">
+          <div class="card-head"><h3>Histórico de serviços</h3></div>
+          <div class="table-wrap"><table class="table" id="manutHist"></table></div>
+        </div>
+      </section>
+
+      <!-- ===== CALCULADORA ===== -->
+      <section class="view" id="view-calc" data-bgkey="motoboy-velocidade">
+        <header class="view-head">
+          <div>
+            <h1>Vale a pena?</h1>
+            <p class="muted">Antes de aceitar: veja o lucro <b>real</b> da corrida com o custo da SUA moto.</p>
+          </div>
+        </header>
+        <div class="grid two calc-grid">
+          <div class="card">
+            <div class="field"><label>Valor oferecido (R$)</label><input class="input big money" id="cValor" inputmode="decimal" placeholder="0,00"></div>
+            <div class="row gap-s">
+              <div class="field flex1"><label>Km até a coleta</label><input class="input big" id="cKmColeta" type="number" step="0.1" placeholder="0"></div>
+              <div class="field flex1"><label>Km da entrega</label><input class="input big" id="cKmEntrega" type="number" step="0.1" placeholder="0"></div>
+            </div>
+            <div class="row gap-s">
+              <div class="field flex1"><label>Km de volta (morto)</label><input class="input" id="cKmVolta" type="number" step="0.1" placeholder="0"></div>
+              <div class="field flex1"><label>Tempo total (min)</label><input class="input" id="cMin" type="number" placeholder="0"></div>
+              <div class="field flex1"><label>Espera (min)</label><input class="input" id="cEspera" type="number" placeholder="0"></div>
+            </div>
+            <div class="row gap-s wrap" style="margin-bottom:6px">
+              <label class="check"><input type="checkbox" id="cChuva"> 🌧️ Chuva</label>
+              <label class="check"><input type="checkbox" id="cNoite"> 🌙 Noturno</label>
+              <label class="check"><input type="checkbox" id="cVoz" checked> 🔊 Falar resultado</label>
+            </div>
+            <button class="btn primary big w100 mt" id="cCalcular">Calcular</button>
+          </div>
+          <div class="card semaforo-card">
+            <div class="semaforo" id="semaforo"><div class="luz r"></div><div class="luz y"></div><div class="luz g"></div></div>
+            <div class="sem-verdict" id="semVerdict">Preencha os dados</div>
+            <div class="res-grid" id="calcGrid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== CONFIG ===== -->
+      <section class="view" id="view-config" data-bgkey="motoboy-cidade-noite">
+        <header class="view-head">
+          <div><h1>Minha moto &amp; tabela</h1><p class="muted">Configure os custos da moto e quanto você cobra por km, saída e adicionais.</p></div>
+          <div class="head-actions"><button class="btn primary" id="btnSalvarCfg">✔ Salvar</button></div>
+        </header>
+        <div class="grid two">
+          <div class="card">
+            <div class="card-head"><h3>Piloto &amp; moto</h3></div>
+            <div class="row gap-s"><div class="field flex1"><label>Seu nome</label><input class="input" id="cfgNome"></div><div class="field flex1"><label>Moto</label><input class="input" id="cfgMoto" placeholder="CG 160 Fan"></div></div>
+            <div class="row gap-s"><div class="field flex1"><label>Consumo (km/l)</label><input class="input" id="cfgConsumo" type="number" step="0.1"></div><div class="field flex1"><label>Preço da gasolina (R$/l)</label><input class="input money" id="cfgGas" inputmode="decimal"></div></div>
+            <div class="row gap-s"><div class="field flex1"><label>Cidade base (melhora a busca)</label><input class="input" id="cfgCidade" placeholder="São Paulo - SP"></div><div class="field flex1"><label>Odômetro atual</label><input class="input" id="cfgOdo" type="number"></div></div>
+            <div class="field"><label>Tempo médio em cada parada (min)</label><input class="input" id="cfgTempoParada" type="number" min="0" step="1"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>💰 Tabela de cobrança (Particular / Frete)</h3><span class="chip ok" id="cfgTabelaSim">—</span></div>
+            <div class="row gap-s">
+              <div class="field flex1"><label>Taxa de saída (R$)</label><input class="input money" id="cfgTaxaSaida" inputmode="decimal"></div>
+              <div class="field flex1"><label>Km inclusos na saída</label><input class="input" id="cfgKmIncluso" type="number" step="0.5"></div>
+              <div class="field flex1"><label>Cobrar por km (R$/km)</label><input class="input money" id="cfgCobrarKm" inputmode="decimal"></div>
+            </div>
+            <div class="row gap-s">
+              <div class="field flex1"><label>Valor mínimo (R$)</label><input class="input money" id="cfgValorMinimo" inputmode="decimal"></div>
+              <div class="field flex1"><label>Parada extra (R$)</label><input class="input money" id="cfgTaxaParada" inputmode="decimal"></div>
+            </div>
+            <div class="row gap-s">
+              <div class="field flex1"><label>Adic. chuva (%)</label><input class="input" id="cfgAdicChuva" type="number" step="1"></div>
+              <div class="field flex1"><label>Adic. noturno (%)</label><input class="input" id="cfgAdicNoite" type="number" step="1"></div>
+              <div class="field flex1"><label>Espera (R$/min)</label><input class="input money" id="cfgTaxaEspera" inputmode="decimal"></div>
+              <div class="field flex1"><label>Grátis (min)</label><input class="input" id="cfgToleranciaEspera" type="number" step="1"></div>
+            </div>
+            <p class="muted small" id="cfgTabelaResumo"></p>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Metas &amp; semáforo</h3></div>
+            <div class="row gap-s"><div class="field flex1"><label>Meta de lucro por dia (R$)</label><input class="input money" id="cfgMetaDia" inputmode="decimal"></div><div class="field flex1"><label>Dias de trampo no mês</label><input class="input" id="cfgDiasMes" type="number"></div></div>
+            <div class="row gap-s"><div class="field flex1"><label>Mínimo aceitável R$/km</label><input class="input money" id="cfgMinKm" inputmode="decimal"></div><div class="field flex1"><label>Mínimo aceitável R$/hora</label><input class="input money" id="cfgMinHora" inputmode="decimal"></div></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Custos fixos mensais</h3><span class="chip" id="cfgFixoTotal"></span></div>
+            <div id="fixosRows" class="rows"></div>
+            <button class="btn sm ghost mt-s" id="addFixo">＋ Custo fixo</button>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Seu custo real por km</h3></div>
+            <div id="cfgCustoKm" class="custo-km"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Backup &amp; testes</h3></div>
+            <div class="row gap-s wrap">
+              <button class="btn ghost" id="btnExport">⭳ Exportar backup</button>
+              <label class="btn ghost">⭱ Importar<input type="file" id="fileImport" accept=".json" hidden></label>
+              <button class="btn ghost danger" id="btnDemo">Carregar dados de exemplo</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Nav mobile -->
+    <nav class="bottom-nav">
+      <a data-view="painel" class="active"><i>◉</i><span>Painel</span></a>
+      <a data-view="rotas"><i>➤</i><span>Rotas</span></a>
+      <a data-view="gestao" class="fab"><i>＋</i></a>
+      <a data-view="relatorios"><i>▤</i><span>Relatórios</span></a>
+      <a data-view="calc"><i>◐</i><span>Vale?</span></a>
+    </nav>
+  </div>
+
+  <!-- Modal genérico -->
+  <div class="modal" id="modal" hidden>
+    <div class="modal-box">
+      <div class="modal-head"><h3 id="modalTitle"></h3><button class="btn icon ghost" data-close>✕</button></div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+  <div class="toasts" id="toasts"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

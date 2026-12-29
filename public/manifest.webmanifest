@@ -1,0 +1,48 @@
+{
+  "name": "MotoKLog — Rotas & Gestão",
+  "short_name": "MotoKLog",
+  "description": "Roteirizador com paradas ilimitadas e controle financeiro completo para motoboys.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#07080c",
+  "theme_color": "#0a0b10",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/img/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/img/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Nova rota",
+      "short_name": "Rotas",
+      "url": "/?view=rotas"
+    },
+    {
+      "name": "Lançar o dia",
+      "short_name": "Lançar",
+      "url": "/?view=gestao"
+    },
+    {
+      "name": "Vale a pena?",
+      "short_name": "Vale?",
+      "url": "/?view=calc"
+    }
+  ]
+}
